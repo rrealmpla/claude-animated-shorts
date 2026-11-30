@@ -1,0 +1,6 @@
+node_modules/
+out/
+work/*/audio/
+__pycache__/
+*.pyc
+.remotion/

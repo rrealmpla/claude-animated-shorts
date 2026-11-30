@@ -1,0 +1,29 @@
+{
+  "duration": 12.0,
+  "voice": "voice/voice.wav",
+  "words": "voice/words.json",
+  "mix": { "lufs": -15, "music_db": 3, "sfx_db": -6, "duck_db": -3 },
+  "music": {
+    "bpm": 116, "key": "Bb", "seed": 3,
+    "sections": [
+      { "start": 0.0, "end": 3.7, "style": "bouncy" },
+      { "start": 3.7, "end": 7.7, "style": "march", "level": 1 },
+      { "start": 7.7, "end": 12.0, "style": "gentle", "level": -1.5 }
+    ],
+    "hits": [ { "t": 3.7, "kind": "sting" }, { "t": 10.0, "kind": "button" } ]
+  },
+  "sfx": [
+    { "t": 0.0, "kind": "breeze", "dur": 3.7 },
+    { "t": 0.0, "kind": "birds", "dur": 3.7 },
+    { "t": 1.4, "kind": "whoosh", "dur": 0.8, "peak": 0.4, "note": "punch push on the beat" },
+    { "t": 3.7, "kind": "flash", "note": "white flash into the wide" },
+    { "t": 3.7, "kind": "murmur", "dur": 4.0, "voices": 14 },
+    { "t": 4.5, "kind": "cheer", "dur": 1.6, "people": 18 },
+    { "t": 3.7, "kind": "steps", "dur": 4.0, "rate": 1.6, "pan": -0.4, "note": "the walker" },
+    { "t": 4.9, "kind": "whoosh", "dur": 0.5, "peak": 0.2, "level": -18, "note": "cut to the group (quiet)" },
+    { "t": 7.4, "kind": "whoosh", "dur": 0.9, "peak": 0.45, "note": "crossfade to golden hour" },
+    { "t": 7.7, "kind": "crickets", "dur": 4.3 },
+    { "t": 10.0, "kind": "boing", "note": "the kid jumps" },
+    { "t": 10.0, "kind": "triangle" }
+  ]
+}
