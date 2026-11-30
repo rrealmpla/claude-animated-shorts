@@ -22,6 +22,8 @@ Two working examples ship with the project:
 - Jokes are researched real facts, never invented ones.
 - Mix: music +3 dB and SFX -6 dB from the engine defaults (already the defaults in `sound.json`), voice gain only.
 - Final export: 2K vertical, 1440x2560 (`--scale 1.3333`), 30 fps, h264 CRF 16, AAC 320k.
+- Length 62-70 s, never 60 or under: TikTok's Creator Rewards Program only pays for videos over one minute.
+  Hit it with content (an extra beat, a callback), not by slowing the voice down.
 - Once the user approves the script, carry on to the finished video without asking at each step ("just do it").
 - Look checks go to a fresh reviewer subagent on the strongest model available (see step 7).
 - Save (commit) after every step.
@@ -57,11 +59,13 @@ Scaffold first: `node scripts/new-short.mjs <name>` creates `src/videos/<name>/`
   4. **A twist** that uses a real fact against the premise (Wi-Fi beaten by microwaves, then dodging to 5 GHz).
   5. **The ending**: a deadpan punchline, then silence (crickets) and a button.
   The cards are on screen and NOT spoken: write them as `[CARD: 1 HOUR LATER]` lines in SCRIPT.md and as
-  `CARDS` in story.ts (`makeShort(C, world, { cards: CARDS })`). ~170-190 spoken words lands at ~56 s.
+  `CARDS` in story.ts (`makeShort(C, world, { cards: CARDS })`). With Kokoro am_puck at speed 1.25, ~190 spoken
+  words lands at ~63 s (171 words was 56 s: too short for Creator Rewards). A callback ending ("1 YEAR LATER... on
+  purpose") is a good way to add the last beat.
   Facts still need sources: the fiction is the premise, never the numbers. A recurring villain or set makes the
   next episode mostly script and sound (see `examples/evil-wifi` on the `episode/evil-wifi` branch).
 
-## 2. Script (55-70 s at ~3.7 words/s = 200-260 words)
+## 2. Script (62-70 s at ~3.7 words/s = 210-260 words)
 Beat formula (proven on the bridge short, see `examples/bridge/SCRIPT.md`):
 1. **Hook**: the absurd fact in one line ("Seventy-four soldiers knocked down an iron bridge just by walking across it.")
 2. **Setting**: year, place, pride.
@@ -89,6 +93,9 @@ Pick one route (all produce the same `words.json`: `[{"w": "word", "s": start, "
   **Check every take**: `align.py` on the result is a free intelligibility test. Kokoro swallowed a
   sentence-initial "So" (Whisper heard "but"), and "So..." fixed it. Fix delivery with punctuation, never by
   changing an approved word.
+  **Adding lines to an approved take**: Kokoro's word timings are deterministic, but its audio is not (a re-run
+  differs by ~-16 dB of noise). Keep the approved audio up to a pause and splice the new lines in there, so the
+  approved delivery and every existing timing stay exactly as they were.
 - **The user's own recording**: save as `voice.wav` (48 kHz mono), then
   `python scripts/voice/align.py work/<name>/voice/voice.wav work/<name>/SCRIPT.md` (faster-whisper word times,
   snapped onto the script's words).
@@ -97,7 +104,7 @@ Whisper's word times (align.py) can drift ~1 s on a line: for a TTS voice, alway
 Lines in SCRIPT.md that are NOT read aloud: headings, `-` bullet lists (facts, notes), `Facts:`/`Format:` lines, and
 `[stage directions]` such as `[CARD: 1 HOUR LATER]`.
 
-Then `python scripts/voice/beats.py work/<name>/voice/words.json --stats`: check the length (55-70 s), the pace
+Then `python scripts/voice/beats.py work/<name>/voice/words.json --stats`: check the length (62-70 s), the pace
 (~3.7 words/s) and the pauses. Spot-check the words that carry hits (`--find "snaps"`) by listening, and fix any
 that are off by hand. **Lock the voice before timing anything.** Every change after this point means re-timing.
 
