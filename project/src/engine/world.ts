@@ -24,12 +24,28 @@ export const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_fat", 
   "plant_bush", "hedge", "flower_redA", "flower_yellowA", "flower_purpleA", "grass_large", "grass", "lily_large", "lantern", "cart", "stall-red",
   "stall-green", "stall-bench", "banner-red", "banner-green", "windmill", "canoe"];
 const kits = new Map<string, Promise<Kit>>();
+/** one model, with a time limit and one retry: an occasional request that never settles used to hang the whole
+ *  render (delayRender "set kit" timing out after 5 min). A model that still fails is left out, loudly. */
+const loadOne = async (loader: GLTFLoader, url: string, tries = 2): Promise<THREE.Object3D | null> => {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const g = await Promise.race([
+        loader.loadAsync(i > 1 ? `${url}?retry=${i}` : url),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timed out after 20 s")), 20000)),
+      ]);
+      return g.scene;
+    } catch (e) {
+      console.warn(`kit: ${url} attempt ${i}/${tries} failed: ${(e as Error).message ?? e}`);
+    }
+  }
+  console.error(`kit: ${url} NOT LOADED: this frame renders without it`);
+  return null;
+};
 export const loadKit = (names: string[] = KENNEY, folder = "kenney") => {
   const k = folder + "|" + names.join(",");
   if (!kits.has(k)) {
     const loader = new GLTFLoader();
-    kits.set(k, Promise.all(names.map((n) => loader.loadAsync(staticFile(`${folder}/${n}.glb`)).then((g) => [n, g.scene] as const)
-      .catch(() => { console.warn(`kit: ${folder}/${n}.glb missing`); return [n, null] as const; })))
+    kits.set(k, Promise.all(names.map((n) => loadOne(loader, staticFile(`${folder}/${n}.glb`)).then((o) => [n, o] as const)))
       .then((list) => Object.fromEntries(list.filter((e) => e[1]).map(([n, s]) => [n, s!])) as Kit));
   }
   return kits.get(k)!;
