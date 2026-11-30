@@ -280,8 +280,10 @@ reusable into this skill (the gotchas list, toon.ts outfits, engine fixes).
   phone filling the frame) pass `near: true` to `cardPlace`.
 - On-screen cards sit ~15 % from the top: frame the subject of that moment below them (a reveal hidden under
   "1 WEEK LATER" is wasted).
-- Software rendering (`GL=swangle`, no GPU) takes ~8 s a frame at any resolution: a 1700-frame preview is about an
-  hour at `--concurrency 3`. The shadow map size isn't the bottleneck (tested).
+- Software rendering (`GL=swangle`, no GPU) takes ~8 s a frame at any resolution, and parallel tabs don't help on a
+  4-core box (1700 frames came out at ~7.5 h at `--concurrency 3`). The shadow map size isn't the bottleneck
+  (tested). Without a GPU, check timing with an animatic instead (`scripts/animatic.mjs`: every Nth frame, cut to
+  the mix) and render the real thing on a GPU machine.
 
 ## Readability traps (check every new prop and shot)
 - A swing with one rope that disappears behind the kid reads as a HANGING. Use two ropes to a wide plank, with the
