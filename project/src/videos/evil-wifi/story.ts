@@ -28,7 +28,7 @@ export const F = {
   evil: 28, flash: 60, onPurpose: 140, takeover0: 200, yours: 286, locks: 339, chase0: 372, speakerOn: 466, skip: 553,
   sees: 677, catVideos: 742, angrier: 773, weakness: 839, microOn: 1000, scrambles: 1017, planet: 1081, chokes: 1157,
   cornered: 1201, switches: 1222, walk0: 1338, walk1: 1394, unplug: 1407, plugBack: 1464, bootOk: 1498, works: 1508,
-  alwaysWorks: 1522, password: 1604, nobody: 1641,
+  alwaysWorks: 1522, password: 1604, nobody: 1641, yearLater: 1694, almost: 1739, buffers: 1801, onPurpose2: 1843,
 };
 
 // cat + vacuum chase across the room (shot 6): the cat runs toward -x at 2.4 m/s, the vacuum 1.5 m behind and gaining
@@ -46,7 +46,7 @@ const room = (pos: V3, look: V3, f0: number, o: { fov?: number; rate?: number; r
 
 const story: Story = {
   fps: FPS,
-  total: 1700,
+  total: 1915, // 63.8 s: TikTok Creator Rewards only pays for videos over a minute
   shots: [
     { id: 1, a: 0, b: 62, light: "day", sunAz: 120, noCull: true },
     { id: 2, a: 62, b: 138, light: "day" },
@@ -64,11 +64,14 @@ const story: Story = {
     { id: 14, a: 1329, b: 1508, light: "golden", sunAz: 150, sunEl: 22 },
     { id: 15, a: 1508, b: 1563, light: "golden", noCull: true },
     { id: 16, a: 1563, b: 1641, light: "golden", sunAz: 150, sunEl: 22 },
-    { id: 17, a: 1641, b: 1700, light: "golden", sunAz: 150, sunEl: 22 },
+    { id: 17, a: 1641, b: 1694, light: "golden", sunAz: 150, sunEl: 22 },
+    { id: 18, a: 1694, b: 1772, light: "day", sunAz: 120, noCull: true },
+    { id: 19, a: 1772, b: 1840, light: "day" },
+    { id: 20, a: 1840, b: 1915, light: "day", sunAz: 120 },
   ],
   xfade: { 14: 8 },
   flashAt: F.flash,
-  kicks: [[T(F.evil), 0.6], [T(F.angrier), 0.7], [T(F.chokes), 0.8], [T(F.switches), 1.0], [T(F.unplug), 0.35], [T(F.plugBack), 0.35]],
+  kicks: [[T(F.evil), 0.6], [T(F.angrier), 0.7], [T(F.chokes), 0.8], [T(F.switches), 1.0], [T(F.unplug), 0.35], [T(F.plugBack), 0.35], [T(F.onPurpose2 + 6), 0.7]],
   cams: {
     // hook: low in the square looking up past the rooftops at the (still friendly) Wi-Fi; it turns on "evil"
     1: [{ f: 0, s: lookUpTown(0, { rate: 0.0025 }) }, { f: F.evil - 6, dur: 18, s: rolled(lookUpTown(0, { rate: 0.0025 }), 0.04) }],
@@ -123,6 +126,18 @@ const story: Story = {
     16: [{ f: 1563, s: room([PARENT_ROUTER[0] - 0.05, 1.22, PARENT_ROUTER[2] + 1.0], [PARENT_ROUTER[0], 1.18, PARENT_ROUTER[2]], 1563, { fov: 38, rate: 0.002 }) }],
     // "Nobody remembers it": the family, blank, holding still, slow creep to the end
     17: [{ f: 1641, s: room([R + 1.55, 1.3, 5.0], [R + 1.62, 0.95, 0.2], 1641, { fov: 44, rate: 0.0015 }) }],
+    // 1 YEAR LATER: back to the square, all calm; slow push on "Well, almost"
+    18: [
+      { f: 1694, s: lookUpTown(1694, { fov: 44, rate: 0.0016 }) },
+      { f: F.almost - 10, dur: 24, s: rolled(lookUpTown(1694, { fov: 44, rate: 0.0016 }), -0.035) },
+    ],
+    // "Every video still buffers right at the best part": the phone in a hand in the square
+    19: [{ f: 1772, s: room([HERO[0] + 0.05, 1.1, HERO[2] + 1.0], [HERO[0], 1.05, HERO[2]], 1772, { fov: 38, rate: 0.002 }) }],
+    // "On purpose.": the monster, friendly... then not. Punch in on the word, hold to the end
+    20: [
+      { f: 1840, s: monsterCU(1840) },
+      { f: F.onPurpose2 - 2, dur: 20, s: rolled(monsterCU(1840, 0.006), 0.04) },
+    ],
   },
   dof: [
     { f: 0, cInf: 0 },
@@ -145,6 +160,9 @@ const story: Story = {
     { f: 1508, cInf: 0 },
     { f: 1563, cInf: 15 },
     { f: 1641, cInf: 8, focus: () => [R + 1.9, 1.2, 0.2] },
+    { f: 1694, cInf: 0 },
+    { f: 1772, cInf: 16 },
+    { f: 1840, cInf: 8, focus: () => MON_HEAD },
   ],
   foreground: [
     // a pot plant in the corner of the speaker shot and the final family shot
@@ -161,5 +179,6 @@ export const CARDS: Card[] = [
   { f: 813, text: "1 DAY LATER" },
   { f: 1195, text: "1 WEEK LATER" },
   { f: 1329, text: "1 MONTH LATER" },
+  { f: 1694, text: "1 YEAR LATER" },
 ];
 export { clamp01 };

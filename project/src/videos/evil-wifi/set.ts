@@ -8,7 +8,7 @@ import { Stage, CamInfo, newStage, beginStage, person, blob, fx, lidAt, viewOf, 
 import { KID, PARENT, townsfolk, fxBurst, fxNote, Expr, Pen, rrect } from "../../engine/toon";
 import { hh, clamp01, V3 } from "../../engine/camera";
 import { C, F, T, MON, MON_SIZE, MON_HEAD, HERO, R, FRIDGE, COUNTER_Y, MICRO, SPEAKER, ROUTER, PARENT_FRIDGE, PARENT_SPEAKER, PARENT_ROUTER, catX, vacX, parentWalkX } from "./story";
-import { wifiMonster, Mood, cat, fridge, vacuum, speaker, microwave, router, phoneInHand, screenLoading, screenPassword, catVideo, waves, takeover } from "./art";
+import { wifiMonster, Mood, cat, fridge, vacuum, speaker, microwave, router, phoneInHand, screenLoading, screenPassword, screenBuffering, catVideo, waves, takeover } from "./art";
 
 const FOLK = [0, 1, 2, 3, 4, 5].map((v) => townsfolk(v));
 const kidWho: Who = { i: 1, o: KID, okey: "kid" }, parentWho: Who = { i: 2, o: PARENT, okey: "parent" };
@@ -95,6 +95,9 @@ export class EvilWifiWorld extends StageWorld {
       case 15: this.monster(out, "friendly"); this.townsfolk(out, cam, t, "cheer"); break;
       case 16: out.places.push(cardPlace(cam, "phonePW", (p) => phoneInHand(p, screenPassword), 500, 800, 800, 0.78, PARENT_ROUTER[0], 0.8, PARENT_ROUTER[2], { near: true })); break;
       case 17: this.family(out, cam, f, t); break;
+      case 18: this.monster(out, "friendly"); this.townsfolk(out, cam, t, f < F.almost - 2 ? "calm" : "look"); break;
+      case 19: { const u = q((T(f) * 1.5) % 1, 8); out.places.push(cardPlace(cam, `phoneBuf${u}`, (p) => phoneInHand(p, screenBuffering(u)), 500, 800, 800, 0.78, HERO[0], 0.66, HERO[2], { near: true })); break; }
+      case 20: this.monster(out, f < F.onPurpose2 + 4 ? "friendly" : "grin"); break;
     }
     return out;
   }
@@ -115,7 +118,7 @@ export class EvilWifiWorld extends StageWorld {
   }
 
   /** townsfolk in the square: "look" = staring up, nervous; "cheer" = waving + hopping */
-  private townsfolk(out: Stage, cam: CamInfo, t: number, mode: "look" | "cheer") {
+  private townsfolk(out: Stage, cam: CamInfo, t: number, mode: "look" | "cheer" | "calm") {
     const spots: [number, number][] = [[-5, 4], [-2.5, 7], [4.5, 6], [7, 3], [-7.5, 8.5], [1, 10], [6, 10], [-4, 1], [9, 8]];
     spots.forEach(([x, z], i) => {
       // nobody right under a wide lens: a face cut by the frame's bottom edge reads as a mistake
@@ -123,8 +126,8 @@ export class EvilWifiWorld extends StageWorld {
       const who: Who = { i: i + 10, o: FOLK[i % 6], okey: `f${i % 6}` };
       const on = mode === "cheer";
       const hop = on && i % 3 !== 1 ? Math.max(0, Math.sin(t * 7 + i)) * 0.15 : 0;
-      const expr: Expr = on ? (["laugh", "grin", "smile"] as Expr[])[i % 3] : (["nervous", "shock", "nervous"] as Expr[])[i % 3];
-      out.places.push(person(cam, who, x, hop, z, FRONT, { mode: "stand", expr, wave: on && i % 2 ? q(Math.sin(t * 9 + i), 30) : undefined, look: on ? 0 : 1, blink: lidAt(t, i + 10) }));
+      const expr: Expr = on ? (["laugh", "grin", "smile"] as Expr[])[i % 3] : mode === "calm" ? (["smile", "smile_closed", "neutral"] as Expr[])[i % 3] : (["nervous", "shock", "nervous"] as Expr[])[i % 3];
+      out.places.push(person(cam, who, x, hop, z, FRONT, { mode: "stand", expr, wave: on && i % 2 ? q(Math.sin(t * 9 + i), 30) : undefined, look: mode === "look" ? 1 : 0, blink: lidAt(t, i + 10) }));
       blob(out, x, 0, z, 1, hop > 0 ? 0.6 : 1);
     });
   }

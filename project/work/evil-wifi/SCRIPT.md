@@ -5,7 +5,7 @@ Facts (with sources):
 - Wi-Fi carries more than half of the internet's traffic (Wi-Fi Alliance).
 - Microwave ovens leak in the same unlicensed 2.4 GHz band and disrupt 2.4 GHz Wi-Fi; 5 GHz is unaffected (Gizmodo).
 - Fiction on purpose: the premise, "now it sees all of it".
-Format: what-if, timestamp cards on screen (not spoken), ~50 s.
+Format: what-if, timestamp cards on screen (not spoken), 62-70 s (TikTok Creator Rewards pays only for videos over 1 minute).
 
 What if your Wi-Fi turned evil?
 [CARD: 0 SECONDS]
@@ -26,3 +26,6 @@ It's cornered. Then it switches to five gigahertz, where microwaves can't touch 
 There's only one move left. Someone walks up to the router, unplugs it, counts to ten, and plugs it back in.
 It works. It always works.
 And the Wi-Fi comes back on, asking for the password. Nobody remembers it.
+[CARD: 1 YEAR LATER]
+Everything's back to normal. Well, almost.
+Every video still buffers right at the best part. On purpose.

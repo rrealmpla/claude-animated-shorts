@@ -215,6 +215,23 @@ export const screenLoading = (pct: number) => (p: Pen) => {
   p.poly(rrect(10, 96, 10 + 80 * Math.min(1, pct / 100), 112, 7), pct >= 99 ? "#e8343a" : "#3a7bd5", 0);
   p.poly(rrect(10, 96, 90, 112, 7), null, 3);
 };
+/** a cat video frozen mid-play: dimmed frame, spinner, progress bar stuck at 90 % (u 0..1 = spinner phase) */
+export const screenBuffering = (u: number) => (p: Pen) => {
+  const g = p.g;
+  g.fillStyle = "#111318"; g.fillRect(-10, -80, 120, 320); // whole screen dark (the box starts below the phone's top edge)
+  // the video: a cat mid-leap over a sofa (the best part), dimmed
+  g.fillStyle = "#9fd0ef"; g.fillRect(0, 30, 100, 100); g.fillStyle = "#c25a5a"; g.fillRect(0, 108, 100, 22);
+  g.save(); g.translate(50, 70); g.scale(0.13, 0.13); g.translate(-300, -250); cat(p, "run", 0.35, false); g.restore();
+  g.fillStyle = "rgba(10,10,16,0.62)"; g.fillRect(0, 30, 100, 100);
+  // the spinner: a thick ring of 10 bars, the bright head going round
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, k = (i / 10 - u + 1) % 1, c = Math.cos(a), s2 = Math.sin(a);
+    p.stroke([[50 + 12 * c, 80 + 12 * s2], [50 + 22 * c, 80 + 22 * s2]], 5.5, `rgba(255,255,255,${0.15 + 0.85 * (1 - k)})`);
+  }
+  // progress bar stuck at 90 %
+  g.fillStyle = "#555a66"; g.fillRect(16, 140, 70, 4); g.fillStyle = "#e8343a"; g.fillRect(16, 140, 63, 4); p.dot(79, 142, 4.5, "#e8343a");
+  g.fillStyle = "#ffffff"; g.font = "900 10px 'Inter', sans-serif"; g.textAlign = "center"; g.fillText("0:58 / 1:04", 50, 160);
+};
 export const screenPassword = (p: Pen) => {
   const g = p.g;
   g.fillStyle = "#e9f1fb"; g.fillRect(0, 0, 100, 180);
