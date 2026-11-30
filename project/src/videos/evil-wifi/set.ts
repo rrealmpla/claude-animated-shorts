@@ -118,6 +118,8 @@ export class EvilWifiWorld extends StageWorld {
   private townsfolk(out: Stage, cam: CamInfo, t: number, mode: "look" | "cheer") {
     const spots: [number, number][] = [[-5, 4], [-2.5, 7], [4.5, 6], [7, 3], [-7.5, 8.5], [1, 10], [6, 10], [-4, 1], [9, 8]];
     spots.forEach(([x, z], i) => {
+      // nobody right under a wide lens: a face cut by the frame's bottom edge reads as a mistake
+      if (Math.hypot(cam.pos.x - x, cam.pos.z - z) < 7) return;
       const who: Who = { i: i + 10, o: FOLK[i % 6], okey: `f${i % 6}` };
       const on = mode === "cheer";
       const hop = on && i % 3 !== 1 ? Math.max(0, Math.sin(t * 7 + i)) * 0.15 : 0;
@@ -226,6 +228,7 @@ export class EvilWifiWorld extends StageWorld {
     if (f >= 1258) {
       // waves from the square sail straight past it now
       STANDS.slice(0, 6).forEach(([x, z], i) => {
+        if (Math.hypot(cam.pos.x - x - 0.85, cam.pos.z - z + 0.2) < 7) return; // no cut-off faces under the lens
         out.places.push(cardPlace(cam, `standtrue0`, microStand(true, 0), 500, 620, 610, 1.15, x, 0, z));
         const who: Who = { i: i + 30, o: FOLK[i % 6], okey: `f${i % 6}` };
         out.places.push(person(cam, who, x + 0.85, 0, z - 0.2, FRONT, { mode: "stand", expr: "shock", look: 1, blink: lidAt(t, i + 30) }));
