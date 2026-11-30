@@ -1,0 +1,37 @@
+{
+  "duration": 12,
+  "voice": "voice/voice.wav",
+  "words": "voice/words.json",
+  "mix": {
+    "lufs": -15,
+    "music_db": 3,
+    "sfx_db": -6,
+    "duck_db": -3
+  },
+  "music": {
+    "bpm": 116,
+    "key": "Bb",
+    "seed": 3,
+    "sections": [
+      {
+        "start": 0,
+        "end": 3.7,
+        "style": "bouncy"
+      },
+      {
+        "start": 3.7,
+        "end": 7.7,
+        "style": "march",
+        "level": 1
+      },
+      {
+        "start": 7.7,
+        "end": 12,
+        "style": "gentle",
+        "level": -1.5
+      }
+    ],
+    "hits": []
+  },
+  "sfx": []
+}
