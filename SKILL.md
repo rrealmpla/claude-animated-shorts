@@ -17,6 +17,7 @@ Two working examples ship with the project:
 
 ## Preferences (the user's standing rules: edit this block to change them)
 - No captions, subtitles or text labels burned into the video. Signs inside the world are fine.
+  Exception: the timestamp cards of a what-if short ("1 HOUR LATER"), and nothing else.
 - English narration, one steady narrator tone.
 - Jokes are researched real facts, never invented ones.
 - Mix: music +3 dB and SFX -6 dB from the engine defaults (already the defaults in `sound.json`), voice gain only.
@@ -45,6 +46,20 @@ wrong fact in a "true story" short is the whole video's credibility gone.
 
 Scaffold first: `node scripts/new-short.mjs <name>` creates `src/videos/<name>/`, registers `<Name>Short` in
 `src/Root.tsx`, and creates `work/<name>/` (SCRIPT.md skeleton, sound.json, voice/).
+
+## 1b. Format: true story (default) or what-if
+- **True story** (the bridge): a real event, told with the beat formula in step 2.
+- **What-if** ("what if your Wi-Fi turned evil?"): a fictional premise whose consequences rest on REAL facts.
+  1. **Hook** = the question, readable in a second.
+  2. **0 SECONDS**: the instant, absurd first consequence.
+  3. **3-5 time jumps** (1 MINUTE / 1 HOUR / 1 DAY / 1 WEEK / 1 MONTH LATER), each bigger than the last. Each
+     jump hangs on one real, checkable fact (a number, a piece of physics).
+  4. **A twist** that uses a real fact against the premise (Wi-Fi beaten by microwaves, then dodging to 5 GHz).
+  5. **The ending**: a deadpan punchline, then silence (crickets) and a button.
+  The cards are on screen and NOT spoken: write them as `[CARD: 1 HOUR LATER]` lines in SCRIPT.md and as
+  `CARDS` in story.ts (`makeShort(C, world, { cards: CARDS })`). ~170-190 spoken words lands at ~56 s.
+  Facts still need sources: the fiction is the premise, never the numbers. A recurring villain or set makes the
+  next episode mostly script and sound (see `examples/evil-wifi` on the `episode/evil-wifi` branch).
 
 ## 2. Script (55-70 s at ~3.7 words/s = 200-260 words)
 Beat formula (proven on the bridge short, see `examples/bridge/SCRIPT.md`):
@@ -136,12 +151,21 @@ Subclass `StageWorld` (`src/engine/world.ts`):
 - **Put the people a shot is about at named spots exported from story.ts, and aim that shot's camera at the spot.**
   Don't place a crowd at random and hope a framing catches someone (the template's crowd shot needed exactly this fix).
 
+Props are flat painted cards too, which keeps them on-style: `cardPlace(cam, key, draw, cw, ch, baseY, heightM,
+x, y, z, {yaw?, mirror?, roll?, near?})` maps your own `cw x ch` drawing (base line at `baseY`) onto a card of real
+height. Draw a new short's props and villain in `src/videos/<name>/art.ts` with the `Pen` API, then check them on a
+2D-only art-sheet composition (every asset in every state on one page, about 1 s a still, no WebGL; see
+`EvilWifiArt`) before putting them in 3D. Make props ~1.3-1.5x real size: a real 42 cm cat reads as a speck.
+Unlit things that ARE lights (a glowing villain, a screen) go in as `fx()` cards, with a soft glow card behind.
+
 Characters (`src/engine/toon.ts`, a 600x1000 design canvas, soles at y = 975, 1000 units = 2.16 m):
 - `Outfit`: `{jacket, pants, boots, hat?, hair?, cap?, dress?, moustache?, skin?, build?: "adult"|"stout"|"kid", belt?, buttons?, sash?, rifle?, sword?}`.
   Hats: `shako`, `shako_tall`, `cap`, `hair`, `tophat`, `bonnet`, `null`. Presets: `KID`, `PARENT`, `OFFICER`,
   `soldier(v)`, `townsfolk(v)`, `SKINS`. Kids at `scale` 0.72.
 - `FrontOpts`: `mode` = `stand | march | stroll | sit | fall`, `phase` (walk cycle 0..1), `expr`, `look` (-1/0/1),
-  `blink` (from `lidAt`), `wave`, `prop` (`icecream | shako | ["hammer", 0..1]`), `tilt`, `facing` (-1/0/1).
+  `blink` (from `lidAt`), `wave`, `prop` (`icecream | shako | phone | plug | ["hammer", 0..1]`), `ears` (hands over
+  the ears), `screen` + `screenKey` (what a held phone shows; the key MUST change when the screen does), `tilt`,
+  `facing` (-1/0/1).
 - `SideOpts` (walkers seen side-on, via `viewOf(cam, x, z, dirX, dirZ)`): `mode` = `march | stand | push`, `phase`,
   `stride` (= 0.875 x view.fs for a stroll), `stomp`.
 - Expressions: `neutral stern grin laugh whistle nervous shock relief relief_open dazed pained smile smile_closed lick`.
@@ -161,6 +185,10 @@ python scripts/sheet.py out/<name>/x_ 30,120,240,400                       # one
 Look at every still yourself first. Check each shot at its first, middle and last frame, and both sides of every
 cut and crossfade. Go through the readability traps below every time.
 
+**Framing math for 9:16**: the horizontal half-width you see at distance d is ~0.23 x d at fov 44 (~0.2 x d at fov
+40). At 4 m that's ±0.9 m, so two subjects 1.6 m apart need the lens ≥ 4 m back, or move them closer together.
+Check this before rendering: most "subject cut by the edge" stills come from skipping it.
+
 ## 7. Review round (fresh eyes)
 Send 1-3 contact sheets to a fresh reviewer subagent on the strongest model available, with this brief: "Score
 out of 10: colour, lighting, ink, textures, characters, depth, composition, readability. Then a numbered fix list
@@ -179,16 +207,19 @@ Lock the picture timing first (any later change to a time constant means re-runn
 - `music.sections`: back-to-back `{start, end, style, level?}`. Styles: `march` (oompah + snare + glock tune),
   `bouncy` (plucked bass + music box), `tension` (snare roll crescendo + timpani pedal), `gentle` (pad + vibes),
   `hold`, `silence`. Change style where the story changes place, mood or time. `level` ±dB per section.
+  A `silence` section under the punchline, with `crickets`, then a `button` hit, is the what-if ending.
   `music.hits`: `stab | sting | button | cymbal | timpani | triangle` on flashes, snaps, punchlines and the last word.
 - `sfx`: events `{t, kind, ...}`:
   - beds per place: `breeze`, `birds`, `murmur`, `water`, `crickets` (golden hour).
   - a `whoosh` at every glide centre and crossfade, and `flash` on the white flash.
   - every on-screen action: `steps` for walkers, `cheer`/`applause`, `oofs`/`whoas`, `snap`, `wood_crack`,
-    `splash`, `hammer`, `thud`, `boing`, `pop`.
+    `splash`, `hammer`, `thud`, `boing`, `pop`, and for tech stories `hum`, `beep`, `glitch`.
   - each event's default level (LU vs the voice) is in `--list`. Override with `level`.
 - `python audio/sound.py work/<name>/sound.json` takes seconds and writes `mix.wav` (-15 LUFS, ≤ -1 dBTP), the
-  stems and `cues.md`. Read `cues.md`: if the limiter's max gain reduction is above ~2 dB, something is too hot.
-  Find it in the stems and lower it at the source.
+  stems and `cues.md`. Read the limiter line in `cues.md`: what matters is how much of the time it works (over
+  2 dB on < 0.5 % of the time = brief transients, fine), not its single worst moment. If it's too hot, find the
+  stem that peaks there. If it's the voice's own transients (TTS voices can peak 14-15 dB over their loudness),
+  lower `mix.lufs` to -16: the platforms normalise loudness anyway, and the voice stays untouched.
 
 ## 9. Final render + QA
 ```bash
@@ -243,6 +274,17 @@ reusable into this skill (the gotchas list, toon.ts outfits, engine fixes).
 - Scratch `.ts` files inside `src/` or `out/` break `tsc`: name them `.txt`.
 - Never use `Math.random()` in the picture: every frame must be reproducible (`hh(i, k)`, `rng(seed)`).
 
+- **The sight-line culler removes scenery that stands in front of a lens.** That's right for a house blocking a
+  close-up and wrong for rooftops meant to frame a sky shot. Mark those shots `noCull: true`.
+- **Cards closer than ~1.2 m to the lens are dropped** (they'd be giant cut-off blobs). For a deliberate insert (a
+  phone filling the frame) pass `near: true` to `cardPlace`.
+- On-screen cards sit ~15 % from the top: frame the subject of that moment below them (a reveal hidden under
+  "1 WEEK LATER" is wasted).
+- Software rendering (`GL=swangle`, no GPU) takes ~8 s a frame at any resolution, and parallel tabs don't help on a
+  4-core box (1700 frames came out at ~7.5 h at `--concurrency 3`). The shadow map size isn't the bottleneck
+  (tested). Without a GPU, check timing with an animatic instead (`scripts/animatic.mjs`: every Nth frame, cut to
+  the mix) and render the real thing on a GPU machine.
+
 ## Readability traps (check every new prop and shot)
 - A swing with one rope that disappears behind the kid reads as a HANGING. Use two ropes to a wide plank, with the
   kid between them.
@@ -256,3 +298,6 @@ reusable into this skill (the gotchas list, toon.ts outfits, engine fixes).
 - Rails at chest height through characters: lens ~2.5 m up, so rails cross legs, not torsos.
 - Flat holds read as freezes: every hold needs a creeping push-in.
 - A sparse crowd in a medium shot reads as "one lonely person": put a tight group at a named spot for that shot.
+- "Emitting" marks (sound or heat waves) must start OUTSIDE the object and travel outward. Arcs above a box read as
+  eyebrows, and arcs hugging its sides read as handles.
+- An effect icon 6 m wide right next to an aerial lens reads as a red blob in the corner: skip effects near the lens.

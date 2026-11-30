@@ -178,7 +178,7 @@ export abstract class StageWorld {
   /** every lens position of the film looking at its subject: centre, sides and top of frame (scenery there is left out) */
   protected sightLines(): Ray[] {
     const out: Ray[] = [];
-    for (const s of this.C.shots) for (let f = s.a - 8; f < s.b + 8; f += 2) {
+    for (const s of this.C.shots) if (!s.noCull) for (let f = s.a - 8; f < s.b + 8; f += 2) {
       const c = this.C.camAt(s.id, Math.max(0, f)), o = V(...c.pos), look = V(...c.look);
       const fw = look.clone().sub(o), len = fw.length();
       fw.normalize();
@@ -325,7 +325,7 @@ export abstract class StageWorld {
       const sc2 = p.scale ?? 1;
       if (!this.frustum.intersectsSphere(this.sph.set(this.v.set(p.x, p.y + 1.1 * sc2, p.z), 3.5 * sc2))) continue;
       // a card closer than ~1.2 m to the lens is a giant cut-off blob, never a readable character: leave it out
-      if (cam.position.distanceTo(this.v) < 1.2 * sc2) continue;
+      if (!p.near && cam.position.distanceTo(this.v) < 1.2 * sc2) continue;
       const a = this.actor(ai++);
       const [w, h, k] = p.size ?? [300, 500, 0.5];
       a.r = this.pool.req(p.key, w, h, k, p.draw);

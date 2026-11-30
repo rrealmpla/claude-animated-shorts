@@ -18,6 +18,7 @@ import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
 import type { Kit } from "./build";
 import type { Compiled } from "./camera";
 import { loadKit, StageWorld } from "./world";
+import { CardOverlay, Card } from "./cards";
 
 /** A/B switches for test stills only (inputProps `{ post: { ink: false, ... } }`); everything but grain is on by default. */
 type PostToggles = { ink: boolean; lens: boolean; pre: boolean; bloom: boolean; grade: boolean; grain: boolean };
@@ -41,6 +42,8 @@ export type ShortOpts = {
   kit?: string[];
   /** background colour behind the canvases (only visible if a frame fails to draw) */
   bg?: string;
+  /** on-screen title cards (what-if timestamps). Off by default: most shorts have no text on screen. */
+  cards?: Card[];
 };
 
 export const makeShort = (C: Compiled, makeWorld: (kit: Kit) => StageWorld, opts: ShortOpts = {}) => {
@@ -116,6 +119,7 @@ export const makeShort = (C: Compiled, makeWorld: (kit: Kit) => StageWorld, opts
       <AbsoluteFill style={{ background: opts.bg ?? "#cfe3f2" }}>
         {C.layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} kit={kit} alpha={l.alpha} />)}
         {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
+        {opts.cards?.length ? <CardOverlay cards={opts.cards} /> : null}
       </AbsoluteFill>
     );
   };
