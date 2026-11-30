@@ -13,9 +13,15 @@ const dir = path.join("out", name, "animatic");
 fs.mkdirSync(dir, { recursive: true });
 const frames = [];
 for (let f = 0; f < total; f += N) if (!fs.existsSync(path.join(dir, `a_${f}.jpg`))) frames.push(f); // resumable
-if (frames.length) {
-  const r = spawnSync("node", ["scripts/stills.mjs", comp, path.join(dir, "a_"), frames.join(","), scale], { stdio: "inherit" });
-  if (r.status) process.exit(r.status);
+// batches of 40 stills per browser: one software-GL tab running ~80 heavy frames in a row hung on a model load
+for (let i = 0; i < frames.length; i += 40) {
+  const batch = frames.slice(i, i + 40);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r = spawnSync("node", ["scripts/stills.mjs", comp, path.join(dir, "a_"), batch.filter((f) => !fs.existsSync(path.join(dir, `a_${f}.jpg`))).join(","), scale], { stdio: "inherit" });
+    if (!r.status) break;
+    if (attempt === 2) process.exit(r.status);
+    console.log(`batch from frame ${batch[0]} failed, retrying in a fresh browser`);
+  }
 }
 const list = [];
 for (let f = 0; f < total; f += N) list.push(`file '${path.resolve(dir, `a_${f}.jpg`)}'\nduration ${(Math.min(N, total - f) / 30).toFixed(4)}`);
