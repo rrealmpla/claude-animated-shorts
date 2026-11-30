@@ -71,6 +71,8 @@ export type ShotDef = {
   id: number; a: number; b: number; light: Light;
   /** sun override for this shot (degrees, camera-relative: az 0 = backlight, +90 = from screen right, 180 = behind the lens) */
   sunAz?: number; sunEl?: number;
+  /** keep scenery that stands in front of this shot's lens (rooftops framing a sky shot); default: the culler removes it */
+  noCull?: boolean;
 };
 /** depth of field: cInf = blur-disc radius in px at 1080x1920 for things at infinity (0 = all sharp). Switches on
  *  cuts, or ramps over dur frames. focus = world point (default: the camera look point). */

@@ -110,6 +110,8 @@ export class Fx {
 export type Place = {
   key: string; draw: (p: Pen) => void; x: number; y: number; z: number;
   scale?: number; mirror?: boolean; yaw?: number; roll?: number; size?: [number, number, number];
+  /** meant to be right in front of the lens (a phone insert): skip the engine's too-close-to-the-lens guard */
+  near?: boolean;
 };
 export type FxPlace = { key: string; cw: number; ch: number; draw: (p: Pen) => void; x: number; y: number; z: number; w: number; h: number; flat?: boolean; rot?: number; soft?: boolean };
 /** sun = world direction TOWARD the sun (optional: when absent the scene's shadow-casting light is used) */
@@ -225,3 +227,21 @@ export const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1)
  *  with q(u, 30) and put it in the key, or every frame redraws a new canvas. */
 export const fx = (out: Stage, key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number,
   o: { flat?: boolean; rot?: number; soft?: boolean } = {}) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, ...o });
+
+/** a lit flat PROP card (a fridge, a phone, a microwave...) standing in the world like a character: `draw` paints on
+ *  its own cw x ch canvas with the prop's base line at canvas y = baseY; the prop stands H metres tall with its base
+ *  at (x, y, z). The drawing is mapped onto the 600 x 1000 character design canvas (base at 975) and the card is
+ *  scaled up for anything taller than ~2 m or wider than ~1.2 m. Faces the camera unless yaw is given (radians,
+ *  0 = facing +z). Resolution by distance, like person(). */
+export const cardPlace = (cam: CamInfo, key: string, draw: (p: Pen) => void, cw: number, ch: number, baseY: number, H: number,
+  x: number, y: number, z: number, o: { mirror?: boolean; yaw?: number; roll?: number; near?: boolean } = {}): Place => {
+  const W = (H * cw) / ch;
+  const sc = Math.max(1, H / 2.0, W / 1.2);
+  const sd = H / (baseY * SU * sc); // design units per prop-canvas unit (baseY spans the prop's height)
+  const d = cam.pos.distanceTo(tmp.set(x, y + H / 2, z)) / sc;
+  const [w, h, k] = tier(d);
+  return {
+    key: `P|${key}|${w}`, x, y, z, scale: sc, mirror: o.mirror, yaw: o.yaw, roll: o.roll, near: o.near, size: [w, h, k],
+    draw: (p) => { const g = p.g; g.save(); g.translate(300 - (cw / 2) * sd, 975 - baseY * sd); g.scale(sd, sd); draw(p); g.restore(); },
+  };
+};

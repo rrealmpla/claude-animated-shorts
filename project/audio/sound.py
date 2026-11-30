@@ -139,6 +139,42 @@ def _thud(e, r):
     return fades(y, 0.0005, 0.05), 0.0
 
 
+def _hum(e, r):
+    """mains/motor hum with a fan hiss (microwave, fridge, server): f = fundamental, dur, wobble"""
+    d = e.get("dur", 2.0); t = tt(d); f0 = e.get("f", 120.0)
+    y = sum(np.sin(2 * np.pi * f0 * k * t + r.uniform(0, 6.28)) / k ** 1.3 for k in range(1, 7))
+    y *= 1 + 0.08 * np.sin(2 * np.pi * e.get("wobble", 0.7) * t)
+    y = y * 0.5 + 0.25 * bp(r.standard_normal(len(t)), 600, 3500, 1)
+    return fades(y, 0.06, 0.15), 0.0
+
+
+def _beep(e, r):
+    """electronic beeps: n beeps of f Hz, gap s apart (phones, routers, microwaves finishing)"""
+    n, f0, gap, L = e.get("n", 1), e.get("f", 1800.0), e.get("gap", 0.16), e.get("len", 0.09)
+    out = np.zeros(ns(n * gap + L + 0.05))
+    for k in range(n):
+        t = tt(L); y = np.sign(np.sin(2 * np.pi * f0 * t)) * 0.35 + 0.65 * np.sin(2 * np.pi * f0 * t)
+        y = lp(y * np.minimum(1, np.minimum(t / 0.004, (L - t) / 0.01)), 5000, 1)
+        out[ns(k * gap): ns(k * gap) + len(y)] += y[: len(out) - ns(k * gap)]
+    return out, 0.0
+
+
+def _glitch(e, r):
+    """digital stutter: chopped, bit-crushed bursts and pitch-jumping tones (a broken signal). dur, density"""
+    d = e.get("dur", 0.8); n = ns(d); out = np.zeros(n); t = 0.0
+    while t < d - 0.02:
+        L = r.uniform(0.015, 0.07); k = ns(L); i = ns(t)
+        kind = r.uniform()
+        if kind < 0.45:
+            seg = np.sign(np.sin(2 * np.pi * r.choice([220, 440, 880, 1320, 2640]) * np.arange(k) / SR))
+        else:
+            seg = np.round(r.standard_normal(k) * 2) / 2      # bit-crushed noise
+        seg = seg * r.uniform(0.3, 1.0)
+        out[i: i + k] += seg[: max(0, n - i)]
+        t += L * r.uniform(1.0, 1.0 + 1.0 / max(0.2, e.get("density", 1.0)))
+    return fades(lp(out, 7000, 1), 0.002, 0.03), 0.0
+
+
 def _note(fn):
     def g(e, r):
         return fn(e, r), 0.0
@@ -175,6 +211,9 @@ REG = {
     "flag": (_bed(lambda d, r, e: G.flag_flutter(d, r)), -28, "bed", "cloth flapping. dur"),
     "pop": (_pop, -14, "event", "cartoon pop (a reveal, an idea). f"),
     "boing": (_boing, -12, "event", "cartoon boing (a jump, a bounce). dur, f"),
+    "hum": (_hum, -18, "bed", "electric hum + fan hiss (microwave, fridge, machine). dur, f (Hz), wobble"),
+    "beep": (_beep, -16, "event", "electronic beeps (phone, router, microwave done). n, f, gap, len"),
+    "glitch": (_glitch, -12, "event", "digital stutter / broken signal (tech going wrong). dur, density"),
     "cymbal": (_note(lambda e, r: I.cymbal(0.7, r)), -12, "event", "cymbal crash"),
     "triangle": (_note(lambda e, r: I.triangle(0.6, r)), -18, "event", "triangle ting (an idea, a sparkle)"),
     "timpani": (_note(lambda e, r: I.timpani(I.m2f(e.get("midi", 41)), 0.8, r)), -10, "event", "timpani hit. midi"),
@@ -498,14 +537,17 @@ def main():
     for nm, st_ in (("voice", v), ("music", m), ("sfx", s_st)):
         write_wav(os.path.join(out_dir, f"stem_{nm}.wav"), st_ * dbg(G_))
     I_, TP, LRA_ = lufs(y), true_peak(y), lra(y)
-    gr = float(-20 * np.log10(g3.min()))
+    grdb = -20 * np.log10(g3)
+    gr = float(grdb.max())
+    gr1, gr2 = float((grdb > 1).mean() * 100), float((grdb > 2).mean() * 100)
     log(f"mix: {I_:.1f} LUFS, true peak {TP:.1f} dBTP, LRA {LRA_:.1f} LU, max limiter GR {gr:.1f} dB, {N / SR:.3f} s")
 
     # ---- cue sheet
     L_ = [f"# Soundtrack cue sheet ({os.path.basename(base)})", "",
           f"- mix.wav: {I_:.1f} LUFS integrated, {TP:.1f} dBTP, LRA {LRA_:.1f}, {dur:.3f} s, 48 kHz stereo 24-bit",
           f"- stems at mix gain: voice {lufs(v * dbg(G_)):.1f}, music {lufs(m * dbg(G_)):.1f}, sfx {lufs(s_st * dbg(G_)):.1f} LUFS; "
-          f"master gain {G_:+.1f} dB, limiter max GR {gr:.1f} dB",
+          f"master gain {G_:+.1f} dB, limiter max GR {gr:.1f} dB; GR > 1 dB on {gr1:.2f} % and > 2 dB on {gr2:.2f} % of the time "
+          f"({'fine: brief transients' if gr2 < 0.5 else 'TOO HOT: find the stem that peaks there and lower it at the source'})",
           f"- mix rules: music {mx['music_under_voice'] + mx['music_db']:+.0f} LU under the voice (ducked {mx['duck_db']} dB while words play), "
           f"SFX defaults {mx['sfx_db']:+.0f} dB", "", "| time s | frame | cue |", "|---|---|---|"]
     rows = [(t, f"music: {d}") for t, d in cues_music] + [(t, f"sfx: {k} ({lv:+.0f} LU){' - ' + n if n else ''}") for t, k, lv, n in cues_sfx]
